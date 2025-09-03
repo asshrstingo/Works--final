@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>سجل الحضور اليومي — V7.3</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#0a0f2a">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="app-header tight">
+    <div class="brand">
+      <img class="logo" src="logo.jpeg" alt="الشعار">
+      <div class="titles">
+        <div class="brand-title">איובי לחשמל ושיפוצים</div>
+        <div class="brand-sub">سجل الحضور اليومي — V7.3</div>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="saveBtn" class="primary">حفظ يدوي</button>
+      <button id="exportCsvBtn">تصدير CSV</button>
+      <button id="openPdfWorkerBtn">تقرير عامل (حسب شهر)</button>
+      <button id="openPdfWorkerRangeBtn">تقرير عامل (نطاق تواريخ)</button>
+      <button id="openPdfSiteBtn">תقرير مكان</button>
+      <button id="openPdfSiteAllBtn">תقرير مكان (لكل العمال)</button>
+      <button id="exportSiteAllCsvBtn">CSV مكان (لكل العمال)</button>
+      <button id="backupSpaceBtn">نسخ احتياطي (المساحة الحالية)</button>
+      <label class="btn-like">استيراد مساحة<input id="importInput" type="file" accept=".json" hidden></label>
+      <button id="backupAllBtn" class="primary">نسخ احتياطي شامل (JSON)</button>
+      <button id="backupAllIcloudBtn">حفظ على iCloud</button>
+      <label class="btn-like">استيراد شامل<input id="importAllInput" type="file" accept=".json" hidden></label>
+      <label class="inline" title="تذكير أسبوعي تلقائي بتنزيل نسخة احتياطية"><input type="checkbox" id="autoBackupWeekly"> تفعيل تذكير أسبوعي</label>
+      <button id="resetBtn" class="danger">مسح بيانات المساحة</button>
+      <button id="installBtn" style="display:none">تثبيت التطبيق</button>
+    </div>
+  </header>
+
+  <main class="tight">
+    <section class="panel" id="workersPanel">
+      <div class="panel-head"><h2>سجل العمال الرئيسيين</h2></div>
+      <div class="row">
+        <label style="flex:2">اسم العامل الرئيسي
+          <input id="newWorkerName" type="text" placeholder="اكتب الاسم (يدعم עברית)">
+        </label>
+        <div class="row">
+          <button id="addWorkerBtn" class="primary">إضافة</button>
+        </div>
+      </div>
+      <div class="hint">اضغط على اسم العامل أو زر "دخول" للدخول مباشرة إلى جدولـه.</div>
+      <ul id="workersList" class="chip-list"></ul>
+    </section>
+
+    <section class="panel" id="registryPanel">
+      <div class="panel-head"><h2>سجل أماكن العمل</h2></div>
+      <div class="row">
+        <label style="flex:2">اسم مكان العمل
+          <input id="newSiteName" type="text" placeholder="مثال: פרויקט / مشروع">
+        </label>
+        <div class="row"><button id="addSiteBtn" class="primary">إضافة</button></div>
+      </div>
+      <div class="hint">هذه القائمة عامة ومحفوظة تلقائيًا لكل المساحات.</div>
+      <ul id="sitesList" class="chip-list"></ul>
+
+      <div class="panel-sub">
+        <h3>تقرير حسب المكان لجميع العمال</h3>
+        <div class="row">
+          <label style="flex:2">اختر مكان العمل
+            <select id="siteAllSelect"></select>
+          </label>
+          <label>من تاريخ
+            <input id="dateFrom" type="date">
+          </label>
+          <label>إلى تاريخ
+            <input id="dateTo" type="date">
+          </label>
+          <button id="openPdfSiteAllBtn2" class="primary">إنشاء التقرير</button>
+          <span class="muted">إن تركت التاريخين فارغين سيُستخدم الشهر/السنة أعلاه.</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="entryPanel">
+      <h2>الدخول إلى مساحة منفصلة</h2>
+      <div class="grid two">
+        <div class="mode-box">
+          <div class="row">
+            <label class="inline"><input type="radio" name="mode" value="worker" checked> عامل رئيسي</label>
+            <label class="inline"><input type="radio" name="mode" value="site"> مكان عمل</label>
+          </div>
+          <div class="grid two" style="margin-top:10px">
+            <label>الاسم
+              <input id="entryName" type="text" placeholder="اكتب اسم العامل الرئيسي أو مكان العمل (يدعم עברית)">
+            </label>
+            <label>عدد العمال (افتراضي)
+              <input id="entryDefaultCount" type="number" min="0" step="1" placeholder="0" value="0" inputmode="numeric">
+            </label>
+          </div>
+          <div class="grid two hidden" id="sitePickerRow">
+            <label>اختر مكان العمل (للوضع: مكان عمل)
+              <select id="entrySiteSelect"></select>
+            </label>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <button id="enterBtn" class="primary">دخول</button>
+            <span id="entryError" class="error"></span>
+          </div>
+          <div class="hint">كل اسم له مساحة وتقارير منفصلة بالكامل — مع حفظ تلقائي لأي تغيير.</div>
+        </div>
+        <div>
+          <div class="grid three">
+            <label>الشهر
+              <input type="number" id="month" min="1" max="12" placeholder="1–12" inputmode="numeric">
+            </label>
+            <label>السنة
+              <input type="number" id="year" min="2000" max="2100" placeholder="YYYY" inputmode="numeric">
+            </label>
+            <label>اليومية (₪)
+              <input type="number" id="defaultWage" min="0" step="0.01" placeholder="0" inputmode="decimal">
+            </label>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <label>من تاريخ
+              <input id="workerFrom" type="date">
+            </label>
+            <label>إلى تاريخ
+              <input id="workerTo" type="date">
+            </label>
+            <span class="muted">اتركها فارغة لاستخدام الشهر/السنة.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel hidden" id="contextBar">
+      <div class="row" style="justify-content:space-between; width:100%">
+        <div><strong>المساحة الحالية:</strong> <span id="contextText"></span></div>
+        <div class="row">
+          <button id="switchBtn">تبديل/تغيير الاسم</button>
+          <button id="exitBtn">خروج</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>الجدول الشهري</h2>
+        <div class="row">
+          <button id="buildBtn" class="primary">توليد الجدول</button>
+          <button id="reportBtn">عرض الملخص</button>
+          <span class="muted">يُمنع تكرار نفس اليوم داخل نفس المساحة.</span>
+        </div>
+      </div>
+      <div id="tableContainer"></div>
+      <div id="grandTotal" class="grand-total"></div>
+      <div id="extraSummary" class="summary-line"></div>
+    </section>
+  </main>
+
+  <!-- Print Overlay Fallback -->
+  <div id="printOverlay" class="print-overlay hidden">
+    <div class="print-toolbar">
+      <button id="printNowBtn" class="primary">طباعة الآن</button>
+      <button id="printCloseBtn" class="danger">عودة</button>
+    </div>
+    <iframe id="printFrame"></iframe>
+  </div>
+
+  <footer class="app-footer tight">
+    <div>© <span id="yearNow"></span> איובי לחשמל ושיפוצים</div>
+  </footer>
+
+  <script>
+    window.__BRAND__ = "איובי לחשמל ושיפוצים";
+  </script>
+  <script src="app.js"></script>
+</body>
+</html>
